@@ -1,0 +1,66 @@
+{
+  "steps": [
+    {
+      "stage": "initial",
+      "at": "2026-12-18T14:41:35.616784+00:00",
+      "image": "ghcr.io/d3niz-fix/guestbook:v1.0.0",
+      "digest": "ghcr.io/d3niz-fix/guestbook@sha256:016ddf66b788a8cb7e57bb138fd96e76411c998e53996cc4869825dce3637fa2",
+      "container": "6509befb89e890711b8af442bd9831ebd1d5d8bd84df6feb1e5758db279f9347",
+      "health": {
+        "status": "ok",
+        "version": "1.0.0"
+      },
+      "messages_checked": 1,
+      "data_preserved": true
+    },
+    {
+      "stage": "restart",
+      "at": "2026-12-18T14:41:51.083728+00:00",
+      "image": "ghcr.io/d3niz-fix/guestbook:v1.0.0",
+      "digest": "ghcr.io/d3niz-fix/guestbook@sha256:016ddf66b788a8cb7e57bb138fd96e76411c998e53996cc4869825dce3637fa2",
+      "container": "500cb58938f75a4465f17f628f7e18836766083000cbf24c55276f12535ae03f",
+      "health": {
+        "status": "ok",
+        "version": "1.0.0"
+      },
+      "messages_checked": 1,
+      "data_preserved": true
+    },
+    {
+      "stage": "upgrade",
+      "at": "2026-12-18T14:42:08.856808+00:00",
+      "image": "ghcr.io/d3niz-fix/guestbook:v1.1.0",
+      "digest": "ghcr.io/d3niz-fix/guestbook@sha256:b6335508e1d0a933daec9853b905847aa810f1e74dc9bd291164051ee7db22a0",
+      "container": "eeadd230c5af6377ff156668ba401ed50893bb32a0bcea57687ff9ef3a657d59",
+      "health": {
+        "status": "ok",
+        "version": "1.1.0"
+      },
+      "messages_checked": 2,
+      "data_preserved": true
+    },
+    {
+      "stage": "rollback",
+      "at": "2026-12-18T14:42:19.203391+00:00",
+      "image": "ghcr.io/d3niz-fix/guestbook:v1.0.0",
+      "digest": "ghcr.io/d3niz-fix/guestbook@sha256:016ddf66b788a8cb7e57bb138fd96e76411c998e53996cc4869825dce3637fa2",
+      "container": "8beb83cd54987b36458858c7fbd9eab8cef084e6931d5bdfeddb7a4f678cbc7c",
+      "health": {
+        "status": "ok",
+        "version": "1.0.0"
+      },
+      "messages_checked": 2,
+      "data_preserved": true
+    }
+  ],
+  "messages": [
+    {
+      "author": "Проверка релиза",
+      "text": "66aeda0cb6884f0498c41d7d7ef217cf"
+    },
+    {
+      "author": "Проверка релиза",
+      "text": "d0ba3fc78047411194e9ad36095f36a1"
+    }
+  ]
+}
