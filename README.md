@@ -124,3 +124,5 @@ uv run --locked python scripts/demo.py --previous v1.0.0 --current v1.1.0
 
 - [Воркшоп: uv, Docker, Compose и конфигурация](https://github.com/D3niz-fix/guestbook/tree/workshop) — тег workshop, ветка codex/containerize влита merge-коммитом в main.
 - [Капстоун: CI/CD, версии и эксплуатация](https://github.com/D3niz-fix/guestbook) — основная ветка, релизы и документация.
+
+Результаты выполненных проверок, ссылки на Actions и отчёт об откате: [docs/verification.md](docs/verification.md).
