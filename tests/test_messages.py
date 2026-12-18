@@ -9,6 +9,11 @@ def test_index(client):
     assert client.get("/").json() == {"message": get_settings().greeting}
 
 
+def test_version_header(client):
+    response = client.get("/")
+    assert response.headers["X-App-Version"] == get_settings().app_version
+
+
 def test_health(client):
     response = client.get("/health")
     assert response.status_code == 200
@@ -62,4 +67,5 @@ def test_health_reports_database_failure(client, monkeypatch):
     monkeypatch.setattr(main, "connect", unavailable)
     response = client.get("/health")
     assert response.status_code == 503
+    assert response.headers["X-App-Version"] == get_settings().app_version
     assert response.json() == {"detail": "Database unavailable"}

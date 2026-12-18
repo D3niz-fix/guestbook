@@ -1,7 +1,7 @@
 from contextlib import asynccontextmanager
 
 import psycopg
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Request
 from pydantic import BaseModel
 
 from config import get_settings
@@ -23,6 +23,13 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(lifespan=lifespan)
+
+
+@app.middleware("http")
+async def version_header(request: Request, call_next):
+    response = await call_next(request)
+    response.headers["X-App-Version"] = get_settings().app_version
+    return response
 
 
 class Message(BaseModel):

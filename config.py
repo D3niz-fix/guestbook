@@ -16,7 +16,7 @@ class Settings(BaseSettings):
     postgres_password: SecretStr = Field(min_length=1)
     postgres_connect_timeout: int = Field(default=5, ge=1, le=60)
     greeting: str = "Добро пожаловать в гостевую книгу!"
-    app_version: str = "1.0.0"
+    app_version: str = "1.1.0"
 
     @property
     def connection_kwargs(self) -> dict[str, str | int]:
