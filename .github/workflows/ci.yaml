@@ -1,0 +1,126 @@
+name: CI/CD
+
+on:
+  push:
+    branches: ["**"]
+    tags: ["v*.*.*"]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref_type != 'tag' }}
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          version: "0.13.1"
+          enable-cache: true
+      - run: uv sync --locked
+      - run: uv run --locked ruff check .
+      - run: uv run --locked ruff format --check .
+      - name: Prepare database
+        run: |
+          uv run --locked python -c "from pathlib import Path; import secrets; Path('.env').write_text('POSTGRES_PASSWORD=' + secrets.token_hex(32) + '\n')"
+          docker run -d --name guestbook-test-db --env-file .env \
+            -e POSTGRES_USER=guestbook -e POSTGRES_DB=guestbook \
+            -p 127.0.0.1:5433:5432 \
+            --health-cmd 'pg_isready -U guestbook -d guestbook' \
+            --health-interval 2s --health-timeout 3s --health-retries 30 \
+            postgres:17.7-bookworm
+          for attempt in $(seq 1 30); do
+            if [ "$(docker inspect --format '{{.State.Health.Status}}' guestbook-test-db)" = healthy ]; then
+              exit 0
+            fi
+            sleep 2
+          done
+          docker logs guestbook-test-db
+          exit 1
+      - name: Tests
+        env:
+          POSTGRES_HOST: "127.0.0.1"
+          POSTGRES_PORT: "5433"
+        run: uv run --locked pytest -q
+      - name: Compose acceptance
+        run: |
+          docker compose config --quiet
+          docker compose up -d --build --wait --wait-timeout 180
+          uv run --locked python scripts/smoke.py --write-state artifacts/message.json
+          docker compose down
+          docker compose up -d --no-build --wait --wait-timeout 120
+          uv run --locked python scripts/smoke.py --check-state artifacts/message.json
+      - name: Container logs
+        if: always()
+        run: docker compose logs --no-color
+      - name: Cleanup
+        if: always()
+        run: |
+          docker compose down --volumes
+          docker rm -f guestbook-test-db
+
+  publish:
+    needs: check
+    if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Check release
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          RELEASE_TAG: ${{ github.ref_name }}
+        run: |
+          git fetch origin main
+          git merge-base --is-ancestor HEAD origin/main
+          python - <<'PY'
+          import os
+          import re
+          import tomllib
+          from pathlib import Path
+
+          tag = os.environ["RELEASE_TAG"]
+          if not re.fullmatch(r"v(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)", tag):
+              raise SystemExit("Invalid release tag")
+          project = tomllib.loads(Path("pyproject.toml").read_text())
+          if project["project"]["version"] != tag[1:]:
+              raise SystemExit("Tag does not match project version")
+          PY
+      - name: Image name
+        id: image
+        run: echo "name=ghcr.io/${GITHUB_REPOSITORY,,}" >> "$GITHUB_OUTPUT"
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: docker/metadata-action@v5
+        id: meta
+        with:
+          images: ${{ steps.image.outputs.name }}
+          flavor: latest=false
+          tags: |
+            type=raw,value=latest,enable=${{ github.ref == 'refs/heads/main' }}
+            type=ref,event=tag
+            type=sha,prefix=sha-
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max

@@ -1,0 +1,54 @@
+name: Release demo
+
+on:
+  workflow_dispatch:
+    inputs:
+      previous:
+        description: Previous release
+        default: v1.0.0
+        required: true
+      current:
+        description: New release
+        default: v1.1.0
+        required: true
+
+permissions:
+  contents: read
+  packages: read
+
+concurrency:
+  group: release-demo
+  cancel-in-progress: false
+
+jobs:
+  rollback:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          version: "0.13.1"
+          enable-cache: true
+      - run: uv sync --locked
+      - name: Prepare environment
+        run: uv run --locked python -c "from pathlib import Path; import secrets; Path('.env').write_text('POSTGRES_PASSWORD=' + secrets.token_hex(32) + '\n')"
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Upgrade and rollback
+        env:
+          PREVIOUS: ${{ inputs.previous }}
+          CURRENT: ${{ inputs.current }}
+        run: uv run --locked python scripts/demo.py --previous "$PREVIOUS" --current "$CURRENT"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: rollback-report
+          path: artifacts/rollback.json
+          if-no-files-found: warn
+      - name: Cleanup
+        if: always()
+        run: docker compose --env-file .env --env-file artifacts/demo-image.env -p guestbook-demo down --volumes

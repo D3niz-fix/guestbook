@@ -13,6 +13,7 @@ def connect():
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    app.version = get_settings().app_version
     with connect() as conn:
         conn.execute(
             "CREATE TABLE IF NOT EXISTS messages ("
@@ -41,7 +42,7 @@ def health():
             conn.execute("SELECT 1")
     except psycopg.Error:
         raise HTTPException(status_code=503, detail="Database unavailable") from None
-    return {"status": "ok"}
+    return {"status": "ok", "version": get_settings().app_version}
 
 
 @app.get("/messages")
