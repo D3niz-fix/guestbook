@@ -1,16 +1,14 @@
-import os
 from contextlib import asynccontextmanager
 
 import psycopg
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel
 
-DATABASE_URL = os.environ["DATABASE_URL"]
-GREETING = "Добро пожаловать в гостевую книгу!"
+from config import get_settings
 
 
 def connect():
-    return psycopg.connect(DATABASE_URL)
+    return psycopg.connect(**get_settings().connection_kwargs)
 
 
 @asynccontextmanager
@@ -33,11 +31,16 @@ class Message(BaseModel):
 
 @app.get("/")
 def index():
-    return {"message": GREETING}
+    return {"message": get_settings().greeting}
 
 
 @app.get("/health")
 def health():
+    try:
+        with connect() as conn:
+            conn.execute("SELECT 1")
+    except psycopg.Error:
+        raise HTTPException(status_code=503, detail="Database unavailable") from None
     return {"status": "ok"}
 
 

@@ -1,0 +1,14 @@
+[project]
+name = "guestbook"
+version = "1.0.0"
+description = "Гостевая книга на FastAPI и PostgreSQL"
+requires-python = ">=3.13,<3.14"
+dependencies = [
+    "fastapi>=0.115,<1",
+    "psycopg[binary]>=3.2,<4",
+    "pydantic-settings>=2.7,<3",
+    "uvicorn>=0.34,<1",
+]
+
+[tool.uv]
+package = false
